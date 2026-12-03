@@ -12,6 +12,51 @@ describe('ChatComponent - ciclo de llamadas de Mara', () => {
     return new ChatComponent({} as any, {} as any);
   }
 
+  it('reutiliza el video y descarta los fotogramas tardíos de una pista anterior', () => {
+    const instance = component() as any;
+    const video = document.createElement('video');
+    spyOn(video, 'pause');
+    instance.maraVideoRef = { nativeElement: video };
+    const room = {};
+    instance.livekitRoom = room;
+    instance.maraCallAttempt = 1;
+    const first = { attach: jasmine.createSpy('first.attach'), detach: jasmine.createSpy('first.detach') };
+    const second = { attach: jasmine.createSpy('second.attach'), detach: jasmine.createSpy('second.detach') };
+
+    instance.attachMaraVideo(first, room, 1);
+    const lateFrame = video.onloadeddata!;
+    instance.attachMaraVideo(second, room, 1);
+    lateFrame.call(video, new Event('loadeddata'));
+    expect(instance.hasMaraVideo).toBeFalse();
+    video.dispatchEvent(new Event('loadeddata'));
+    expect(instance.hasMaraVideo).toBeTrue();
+    expect(first.detach).toHaveBeenCalledWith(video);
+    expect(second.attach).toHaveBeenCalledWith(video);
+
+    instance.cleanupMaraMediaElements();
+    expect(video.onloadeddata).toBeNull();
+    expect(instance.hasMaraVideo).toBeFalse();
+    lateFrame.call(video, new Event('loadeddata'));
+    expect(instance.hasMaraVideo).toBeFalse();
+  });
+
+  it('conserva el elemento de video de Angular al retirar las pistas', () => {
+    const instance = component() as any;
+    const container = document.createElement('div');
+    const video = document.createElement('video');
+    const audio = document.createElement('audio');
+    container.append(video, audio);
+    spyOn(video, 'pause');
+    spyOn(audio, 'pause');
+    instance.maraVideoRef = { nativeElement: video };
+
+    instance.removeTrackElements({ detach: () => [video, audio] });
+
+    expect(video.parentElement).toBe(container);
+    expect(video.srcObject).toBeNull();
+    expect(audio.parentElement).toBeNull();
+  });
+
   it('el cierre tardío de una sala anterior no borra la llamada nueva', async () => {
     const instance = component() as any;
     const close = deferred();

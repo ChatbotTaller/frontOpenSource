@@ -19,12 +19,13 @@ interface ChatMessage {
   standalone: true,
   imports: [CommonModule, FormsModule],
   templateUrl: './chat.component.html',
-  styleUrl: './chat.component.css'
+  styleUrls: ['./chat.component.css', './chat-avatar.css'],
+  host: { '[class.voice-mode]': "modoChat === 'voz'" }
 })
 export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
-  @ViewChild('maraVideo') maraVideoRef!: ElementRef<HTMLElement>;
+  @ViewChild('maraVideo') maraVideoRef!: ElementRef<HTMLVideoElement>;
 
   userInput = '';
   isLoading = false;
@@ -60,6 +61,7 @@ export class ChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private livekitRoom: Room | null = null;
   private maraMicrophoneTrack: LocalAudioTrack | null = null;
+  private maraVideoTrack: Track | null = null;
   private maraCallAttempt = 0;
   private maraDisposals = new WeakMap<Room, Promise<void>>();
   private cancelMaraReadyWait: (() => void) | null = null;
@@ -666,18 +668,19 @@ this.chatbotService.sendMessage(text, canalMensaje).subscribe({
     track.detach().forEach(element => {
       element.pause();
       element.srcObject = null;
-      element.remove();
+      if (element !== this.maraVideoRef?.nativeElement) element.remove();
     });
   }
 
   private cleanupMaraMediaElements(): void {
-    const container = this.maraVideoRef?.nativeElement;
-
-    container?.querySelectorAll('video').forEach(video => {
+    const video = this.maraVideoRef?.nativeElement;
+    if (video) {
+      this.maraVideoTrack?.detach(video);
+      video.onloadeddata = null;
       video.pause();
       video.srcObject = null;
-      video.remove();
-    });
+    }
+    this.maraVideoTrack = null;
 
     document
       .querySelectorAll<HTMLAudioElement>('audio[data-mara-audio="true"]')
@@ -688,6 +691,25 @@ this.chatbotService.sendMessage(text, canalMensaje).subscribe({
       });
 
     this.hasMaraVideo = false;
+  }
+
+  private attachMaraVideo(track: Track, room: Room, attemptId: number): void {
+    const video = this.maraVideoRef?.nativeElement;
+    if (!video) return;
+
+    // Angular owns this element, so its sizing styles apply before the first frame.
+    // Reuse it across calls instead of adding a video with intrinsic dimensions.
+    this.maraVideoTrack?.detach(video);
+    this.maraVideoTrack = track;
+    this.hasMaraVideo = false;
+    const showLiveVideo = () => {
+      if (this.livekitRoom === room && attemptId === this.maraCallAttempt && this.maraVideoTrack === track) {
+        this.hasMaraVideo = true;
+      }
+    };
+    video.onloadeddata = showLiveVideo;
+    track.attach(video);
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) showLiveVideo();
   }
 
   private async disposeMaraAvatarRoom(room: Room | null): Promise<void> {
@@ -797,29 +819,7 @@ this.chatbotService.sendMessage(text, canalMensaje).subscribe({
             }
 
             if (track.kind === Track.Kind.Video) {
-              const videoElement = track.attach() as HTMLVideoElement;
-              videoElement.autoplay = true;
-              videoElement.playsInline = true;
-              videoElement.muted = true;
-
-              const container = this.maraVideoRef?.nativeElement;
-
-              if (container) {
-                container.innerHTML = '';
-                container.appendChild(videoElement);
-
-                const showLiveVideo = () => {
-                  if (this.livekitRoom === activeRoom && attemptId === this.maraCallAttempt) {
-                    this.hasMaraVideo = true;
-                  }
-                };
-
-                if (videoElement.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-                  showLiveVideo();
-                } else {
-                  videoElement.addEventListener('loadeddata', showLiveVideo, { once: true });
-                }
-              }
+              this.attachMaraVideo(track, activeRoom, attemptId);
             }
 
             if (track.kind === Track.Kind.Audio) {
@@ -834,7 +834,8 @@ this.chatbotService.sendMessage(text, canalMensaje).subscribe({
           activeRoom.on(RoomEvent.TrackUnsubscribed, (track) => {
             this.removeTrackElements(track);
 
-            if (track.kind === Track.Kind.Video && this.livekitRoom === activeRoom) {
+            if (track.kind === Track.Kind.Video && this.livekitRoom === activeRoom && this.maraVideoTrack === track) {
+              this.maraVideoTrack = null;
               this.hasMaraVideo = false;
             }
           });
@@ -915,7 +916,6 @@ this.chatbotService.sendMessage(text, canalMensaje).subscribe({
 
         } catch (error) {
           createdMicrophone?.stop();
-          console.error('Error conectando LiveKit:', error);
 
           if (room) {
             await this.disposeMaraAvatarRoom(room);
@@ -923,6 +923,7 @@ this.chatbotService.sendMessage(text, canalMensaje).subscribe({
 
           if (attemptId !== this.maraCallAttempt) return;
 
+          console.error('Error conectando LiveKit:', error);
           this.isMaraAvatarActive = false;
           this.isMaraAvatarConnecting = false;
           this.isMaraSpeaking = false;

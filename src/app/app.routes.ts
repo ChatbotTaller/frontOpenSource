@@ -1,7 +1,5 @@
 import { Routes } from '@angular/router';
 import { ChatComponent } from './features/chat/chat.component';
-import { AdminComponent } from './features/admin/admin.component';
-import { MetricasComponent } from './features/metricas/metricas.component';
 import { LoginComponent } from './features/login/login.component';
 import { authGuard } from './core/guards/auth.guard';
 import { DniLoginComponent } from './features/dni-login/dni-login.component';
@@ -19,7 +17,15 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'recuperar-acceso', component: PasswordRecoveryComponent, data: { mode: 'request' } },
   { path: 'restablecer-clave', component: PasswordRecoveryComponent, data: { mode: 'reset' } },
-  { path: 'admin', component: AdminComponent, canActivate: [authGuard] },
-  { path: 'metricas', component: MetricasComponent, canActivate: [authGuard] },
+  {
+    path: 'admin',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/admin/admin.component').then(module => module.AdminComponent)
+  },
+  {
+    path: 'metricas',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/metricas/metricas.component').then(module => module.MetricasComponent)
+  },
   { path: '**', redirectTo: 'dni-login' }
 ];
