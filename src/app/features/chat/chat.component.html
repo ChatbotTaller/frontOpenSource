@@ -1,4 +1,4 @@
-<div class="wrapper">
+<div class="wrapper" [class.voice-mode]="modoChat === 'voz'">
 
   <div class="header">
     <div class="header-left">
@@ -236,18 +236,22 @@
           (error)="useImageFallback($event, 'mara.png')"
         />
 
-        <div
-          #maraVideo
-          class="mara-video-overlay">
+        <div class="mara-video-overlay">
+          <video
+            #maraVideo
+            class="mara-avatar-live"
+            autoplay
+            [muted]="true"
+            playsinline
+            disablepictureinpicture
+            aria-label="Video de Mara, asistente virtual"
+          ></video>
         </div>
 
         <div
           class="mara-glow"
           *ngIf="isMaraAvatarActive || isMaraAvatarConnecting">
         </div>
-
-        <div class="mara-mouth" 
-        *ngIf="isMaraSpeaking && !isMaraAvatarActive"></div>
 
       </div>
 

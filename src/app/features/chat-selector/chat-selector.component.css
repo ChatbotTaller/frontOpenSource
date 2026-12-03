@@ -506,6 +506,62 @@
   }
 }
 
+.sustainable-use {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  color: #e6ded8;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.sustainable-use summary {
+  width: fit-content;
+  cursor: pointer;
+  color: #f6f3ef;
+  font-weight: 600;
+}
+
+.sustainable-use-content {
+  max-width: 68ch;
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.sustainable-use-content p {
+  margin: 10px 0;
+}
+
+.sustainable-use-content ul {
+  margin: 10px 0 16px;
+  padding-left: 22px;
+}
+
+.sustainable-use-content li + li {
+  margin-top: 6px;
+}
+
+.sustainable-use a {
+  color: #ffb5a9;
+  text-underline-offset: 4px;
+}
+
+.sustainable-use a:hover {
+  color: #fff2ee;
+}
+
+.sustainable-use summary:focus-visible,
+.sustainable-use a:focus-visible {
+  outline: 2px solid #ffb5a9;
+  outline-offset: 5px;
+}
+
+.sustainable-use-content .feedback-help {
+  margin-top: 8px;
+  color: #cfc3bc;
+  font-size: 13px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .selector-shell,
   .live-badge > span {

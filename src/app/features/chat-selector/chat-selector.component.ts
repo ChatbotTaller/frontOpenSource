@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
 import { ChatbotService } from '../../core/services/chatbot.service';
+import { privacyConfig } from '../../core/privacy.config';
 
 @Component({
   selector: 'app-chat-selector',
@@ -14,6 +15,16 @@ import { ChatbotService } from '../../core/services/chatbot.service';
 export class ChatSelectorComponent {
 
   nombre = '';
+  readonly feedbackEmail = privacyConfig.contactEmail;
+  readonly feedbackHref = `mailto:${privacyConfig.contactEmail}?subject=${encodeURIComponent('Comentarios sobre el uso de MARA')}&body=${encodeURIComponent([
+    'Canal que utilicé (texto o voz):',
+    'Rapidez de respuesta (1 a 5):',
+    'Fluidez de la interacción (1 a 5):',
+    '¿Pude resolver mi consulta con el canal elegido?',
+    '¿Qué ayudaría a evitar llamadas, mensajes repetidos o uso de datos innecesarios?',
+    '¿Los consejos de uso sostenible me resultaron claros?',
+    'Problema encontrado o mejora que sugiero:'
+  ].join('\n\n'))}`;
 
   constructor(private router: Router, private chatbotService: ChatbotService) {}
 
